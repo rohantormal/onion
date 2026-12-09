@@ -33,6 +33,12 @@ import '../../features/splash/controller/splash_controller.dart';
 import '../../features/splash/view/splash_screen.dart';
 import '../../features/expense/controller/onion_expense_controller.dart';
 import '../../features/expense/view/onion_expense_screen.dart';
+import '../../features/farms/controller/farm_controller.dart';
+import '../../features/farms/view/my_farms_screen.dart';
+import '../../features/notifications/controller/notification_controller.dart';
+import '../../features/notifications/view/notifications_screen.dart';
+import '../../features/reports/controller/analytics_controller.dart';
+import '../../features/reports/view/reports_analytics_screen.dart';
 import '../constants/app_strings/local_storage_key_strings.dart';
 import '../services/app_state_service.dart';
 import 'app_routes.dart';
@@ -163,6 +169,21 @@ class RouteManager {
       page: () => const OnionExpenseScreen(),
       binding: BindingsBuilder(() => Get.lazyPut<OnionExpenseController>(() => OnionExpenseController())),
     ),
+    GetPage(
+      name: AppRoutes.myFarmDetails,
+      page: () => const MyFarmsScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut<FarmController>(() => FarmController())),
+    ),
+    GetPage(
+      name: AppRoutes.notifications,
+      page: () => const NotificationsScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut<NotificationController>(() => NotificationController())),
+    ),
+    GetPage(
+      name: AppRoutes.reportsAnalytics,
+      page: () => const ReportsAnalyticsScreen(),
+      binding: BindingsBuilder(() => Get.lazyPut<AnalyticsController>(() => AnalyticsController())),
+    ),
   ];
 }
 
@@ -269,6 +290,18 @@ class AppRouter {
           }
           return hcCustomTransitionPage(const OnionExpenseScreen());
         },
+      ),
+      GoRoute(
+        path: AppRoutes.myFarmDetails,
+        pageBuilder: (context, state) => hcCustomTransitionPage(const MyFarmsScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        pageBuilder: (context, state) => hcCustomTransitionPage(const NotificationsScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.reportsAnalytics,
+        pageBuilder: (context, state) => hcCustomTransitionPage(const ReportsAnalyticsScreen()),
       ),
     ],
   );

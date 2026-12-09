@@ -259,7 +259,7 @@ class HomeHeaderWidget extends StatelessWidget {
 
               // Notification Icon Container
               InkWell(
-                onTap: () => context.go(AppRoutes.scanHistory),
+                onTap: () => context.go(AppRoutes.notifications),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: isSmall ? 36 : 40,

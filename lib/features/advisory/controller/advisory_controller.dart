@@ -3,17 +3,75 @@ import 'package:get/get.dart';
 import '../../../utils/dependency_locator.dart';
 import '../../../utils/networks/end_point.dart';
 import '../../../utils/networks/network_service.dart';
+import '../../../utils/services/app_state_service.dart';
 
 class AdvisoryController extends GetxController {
   String selectedCropStage = "Vegetative Stage (Day 30-60)";
   int selectedStageIndex = 1;
   bool isLoading = false;
+  bool isLoadingTips = false;
   final Map<int, List<Map<String, String>>> _liveStageFertilizers = {};
+  List<Map<String, String>> liveCropTips = [];
+  String? cropTipsLang;
 
   @override
   void onInit() {
     super.onInit();
     fetchFertilizerGuide();
+    fetchCropTips(AppStateService.to().currentLanguage);
+  }
+
+  Future<void> fetchCropTips(String langCode) async {
+    if (!getIt.isRegistered<NetworkService>()) return;
+    isLoadingTips = true;
+    cropTipsLang = langCode;
+    try {
+      final resp = await getIt<NetworkService>().getRequest(
+        EndPoint.cropTips,
+        queryParameters: {
+          'language': AppStateService.toBackendLanguage(langCode),
+          'page': 1,
+          'limit': 30,
+        },
+        unauthorizedFallback: true,
+      );
+      if (resp is Map && resp['data'] is Map && resp['data']['items'] is List) {
+        final items = resp['data']['items'] as List;
+        liveCropTips = items.whereType<Map>().map((raw) {
+          return {
+            'id': raw['id']?.toString() ?? '',
+            'title': raw['title']?.toString() ?? '',
+            'desc': raw['description']?.toString() ?? '',
+            'category': raw['category']?.toString() ?? '',
+            'source': raw['source_reference']?.toString() ?? '',
+          };
+        }).where((t) => (t['title'] ?? '').isNotEmpty).toList();
+      }
+    } catch (_) {
+    } finally {
+      isLoadingTips = false;
+      update();
+    }
+  }
+
+  Future<Map<String, dynamic>?> fetchPersonalizedFertilizerAdvice({
+    String? cropStage,
+    String? farmId,
+  }) async {
+    if (!AppStateService.to().hasValidSession || !getIt.isRegistered<NetworkService>()) {
+      return null;
+    }
+    try {
+      final params = <String, dynamic>{};
+      if (cropStage != null && cropStage.isNotEmpty) params['crop_stage'] = cropStage;
+      if (farmId != null && farmId.isNotEmpty) params['farm_id'] = farmId;
+      final resp = await getIt<NetworkService>().getRequest(
+        EndPoint.fertilizerRecommendations,
+        queryParameters: params,
+      );
+      if (resp is Map<String, dynamic>) return resp['data'] as Map<String, dynamic>?;
+    } catch (_) {}
+    return null;
   }
 
   Future<void> fetchFertilizerGuide() async {

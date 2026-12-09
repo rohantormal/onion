@@ -9,6 +9,7 @@ import '../../../utils/navigation/app_routes.dart';
 import '../../../utils/responsive/responsive_helper.dart';
 import '../../../utils/services/app_state_service.dart';
 import '../../../utils/themes/app_text_style.dart';
+import '../../scan/controller/scan_controller.dart';
 import '../controller/disease_controller.dart';
 
 class DiseaseDetailScreen extends StatelessWidget {
@@ -297,6 +298,30 @@ class DiseaseDetailScreen extends StatelessWidget {
                           height: 50,
                           child: ElevatedButton(
                             onPressed: () {
+                              final sc = Get.isRegistered<ScanController>()
+                                  ? Get.find<ScanController>()
+                                  : Get.put(ScanController());
+                              sc.detectedDisease = disease.nameEn;
+                              sc.diseaseNameMr = disease.nameMr;
+                              sc.scientificName = disease.scientificName;
+                              if (controller.selectedSprays.isNotEmpty) {
+                                final top = controller.selectedSprays.first;
+                                sc.recommendedFungicide =
+                                    top['product_name']?.toString() ?? disease.nameEn;
+                                sc.recommendedDose =
+                                    '${top['dosage'] ?? ''} ${top['dosage_unit'] ?? ''}'.trim();
+                                sc.recommendedTiming =
+                                    top['application_timing']?.toString() ?? '';
+                                sc.recommendedPrecautions =
+                                    top['precautions']?.toString() ?? '';
+                              } else {
+                                sc.recommendedFungicide = disease.getTreatment(lang);
+                                sc.recommendedDose = "As per verified label directions";
+                                sc.recommendedTiming = "Evening hours (4:00 PM - 6:00 PM)";
+                                sc.recommendedPrecautions =
+                                    "Wear protective gloves and mask during application.";
+                              }
+                              sc.update();
                               context.go(AppRoutes.sprayRecommendation);
                             },
                             style: ElevatedButton.styleFrom(

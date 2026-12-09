@@ -67,6 +67,8 @@ class AppRoutes {
   static const String profile = "/profile";
   static const String farmerProfile = profile;
   static const String myFarmDetails = "/my-farm-details";
+  static const String notifications = "/notifications";
+  static const String reportsAnalytics = "/reports-analytics";
 
   // 17. Language Settings
   static const String languageSettings = "/language-settings";

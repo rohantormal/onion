@@ -3,15 +3,51 @@ import 'package:go_router/go_router.dart';
 
 import '../../../utils/constants/app_colors.dart';
 import '../../../utils/constants/app_strings/app_strings.dart';
+import '../../../utils/dependency_locator.dart';
 import '../../../utils/extension/responsive_extension.dart';
 import '../../../utils/navigation/app_routes.dart';
+import '../../../utils/networks/end_point.dart';
+import '../../../utils/networks/network_service.dart';
 import '../../../utils/responsive/responsive_helper.dart';
 import '../../../utils/services/app_state_service.dart';
 import '../../../utils/themes/app_text_style.dart';
 import '../../splash/widget/splash_onion_logo_widget.dart';
 
-class AboutAppScreen extends StatelessWidget {
+class AboutAppScreen extends StatefulWidget {
   const AboutAppScreen({super.key});
+
+  @override
+  State<AboutAppScreen> createState() => _AboutAppScreenState();
+}
+
+class _AboutAppScreenState extends State<AboutAppScreen> {
+  String _appVersion = "1.0.0";
+  String _descriptionOverride = "";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAppInfo();
+  }
+
+  Future<void> _loadAppInfo() async {
+    if (!getIt.isRegistered<NetworkService>()) return;
+    try {
+      final resp = await getIt<NetworkService>().getRequest(
+        EndPoint.appInfo,
+        unauthorizedFallback: true,
+      );
+      if (resp is Map && resp['data'] is Map && mounted) {
+        final d = resp['data'] as Map;
+        setState(() {
+          if (d['version'] != null) _appVersion = d['version'].toString();
+          if (d['description'] != null) {
+            _descriptionOverride = d['description'].toString();
+          }
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +62,9 @@ class AboutAppScreen extends StatelessWidget {
         ? "महाराष्ट्रातील शेतकऱ्यांसाठी कांदा पिकावरील रोग ओळख व फवारणी मार्गदर्शनाचे कृत्रिम बुद्धिमत्ता (AI) तंत्रज्ञान."
         : lang == AppStrings.langHi
             ? "महाराष्ट्र के किसानों के लिए प्याज फसल रोग पहचान और छिड़काव मार्गदर्शन की आधुनिक AI प्रणाली।"
-            : "Smart AI-Powered Crop Care for Healthy Onion Harvests across Maharashtra.";
+            : (_descriptionOverride.isNotEmpty
+                ? _descriptionOverride
+                : "Smart AI-Powered Crop Care for Healthy Onion Harvests across Maharashtra.");
 
     final contactBtn = lang == AppStrings.langMr
         ? "शेतकरी मदत केंद्र / संपर्क साधा"
@@ -64,12 +102,8 @@ class AboutAppScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Spacer(),
-
-                  // Onion Logo Graphic
                   const SplashOnionLogoWidget(size: 96),
-
                   const SizedBox(height: 16),
-
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
@@ -77,16 +111,14 @@ class AboutAppScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      "Version 1.0.0 (Build 2026)",
+                      "Version $_appVersion",
                       style: AppTextStyle.caption.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 16),
-
                   Text(
                     description,
                     textAlign: TextAlign.center,
@@ -95,9 +127,7 @@ class AboutAppScreen extends StatelessWidget {
                       height: 1.4,
                     ),
                   ),
-
                   const Spacer(flex: 2),
-
                   Text(
                     "Made with ❤️ in India",
                     style: AppTextStyle.bodyMedium.copyWith(
@@ -105,14 +135,28 @@ class AboutAppScreen extends StatelessWidget {
                       color: AppColors.textPrimary,
                     ),
                   ),
-
                   const SizedBox(height: 16),
-
                   SizedBox(
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton.icon(
-                      onPressed: () {},
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: Text(contactBtn),
+                            content: const Text(
+                              "OnionCare AI Krishi Support\nEmail: support@onioncare.ai\nKisan Call Center: 1800-180-1551",
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx),
+                                child: const Text("OK"),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                       icon: const Icon(Icons.mail_outline_rounded, size: 20),
                       label: Text(contactBtn),
                       style: ElevatedButton.styleFrom(

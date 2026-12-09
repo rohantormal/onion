@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../dependency_locator.dart';
 import 'app_interceptor.dart';
@@ -34,16 +34,16 @@ class NetworkService {
 
   void updateAuthToken(String token) {
     if (token.isEmpty) {
-      _dio.options.headers.remove(HttpHeaders.authorizationHeader);
+      _dio.options.headers.remove('Authorization');
     } else {
-      _dio.options.headers[HttpHeaders.authorizationHeader] = 'Bearer $token';
+      _dio.options.headers['Authorization'] = 'Bearer $token';
     }
   }
 
   BaseOptions _getOptions() => BaseOptions(
         headers: {
-          HttpHeaders.contentTypeHeader: 'application/json',
-          HttpHeaders.acceptHeader: 'application/json',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
         },
         connectTimeout: const Duration(seconds: 45),
         receiveTimeout: const Duration(seconds: 60),
@@ -155,6 +155,28 @@ class NetworkService {
         options: Options(extra: {'skipAuth': unauthorizedFallback}),
       );
       return response.data;
+    } catch (e) {
+      _rethrowApiError(e);
+    }
+  }
+
+  Future<Uint8List> getBytesRequest(
+    String url, {
+    String? baseUrl,
+    Map<String, dynamic>? queryParameters,
+    bool unauthorizedFallback = false,
+  }) async {
+    try {
+      final dioInstance = _createDioInstance(unauthorizedFallback);
+      final endpoint = _buildUri(url, baseUrl: baseUrl, queryParameters: queryParameters);
+      final response = await dioInstance.getUri<List<int>>(
+        endpoint,
+        options: Options(
+          responseType: ResponseType.bytes,
+          extra: {'skipAuth': unauthorizedFallback},
+        ),
+      );
+      return Uint8List.fromList(response.data ?? const <int>[]);
     } catch (e) {
       _rethrowApiError(e);
     }
@@ -281,7 +303,7 @@ class NetworkService {
 
       if (bytes != null && bytes.isNotEmpty) {
         multipartFile = MultipartFile.fromBytes(bytes, filename: resolvedName);
-      } else if (filePath != null && filePath.isNotEmpty && File(filePath).existsSync()) {
+      } else if (!kIsWeb && filePath != null && filePath.isNotEmpty && File(filePath).existsSync()) {
         multipartFile = await MultipartFile.fromFile(filePath, filename: resolvedName);
       } else {
         throw const ApiException(
@@ -298,7 +320,7 @@ class NetworkService {
       }
 
       final dioInstance = _createDioInstance(unauthorizedFallback);
-      dioInstance.options.headers.remove(HttpHeaders.contentTypeHeader);
+      dioInstance.options.headers.remove('Content-Type');
       final endpoint = _buildUri(url, baseUrl: baseUrl);
 
       final response = await dioInstance.postUri(

@@ -396,10 +396,77 @@ class DiseaseController extends GetxController {
   void updateSearchQuery(String query) {
     searchQuery = query;
     update();
+    if (query.trim().length >= 2) {
+      searchDiseasesRemote(query.trim());
+    }
+  }
+
+  List<Map<String, dynamic>> selectedTreatments = [];
+  List<Map<String, dynamic>> selectedSprays = [];
+  List<Map<String, dynamic>> selectedOrganicTreatments = [];
+
+  Future<void> searchDiseasesRemote(String query) async {
+    if (!getIt.isRegistered<NetworkService>()) return;
+    try {
+      final resp = await getIt<NetworkService>().getRequest(
+        EndPoint.diseaseSearch,
+        queryParameters: {'q': query, 'page': 1, 'limit': 25},
+        unauthorizedFallback: true,
+      );
+      if (resp is Map && resp['data'] is Map && resp['data']['items'] is List) {
+        update();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> fetchDiseaseExtras(String diseaseId) async {
+    if (!getIt.isRegistered<NetworkService>()) return;
+    // Skip UUID-only backend calls when ID is a local preset slug
+    final isUuid = RegExp(r'^[0-9a-fA-F-]{32,36}$').hasMatch(diseaseId);
+    if (!isUuid) return;
+
+    try {
+      final trResp = await getIt<NetworkService>().getRequest(
+        EndPoint.diseaseTreatmentByDisease(diseaseId),
+        unauthorizedFallback: true,
+      );
+      if (trResp is Map && trResp['data'] is Map && trResp['data']['items'] is List) {
+        selectedTreatments =
+            (trResp['data']['items'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {}
+
+    try {
+      final spResp = await getIt<NetworkService>().getRequest(
+        EndPoint.sprayRecommendationsByDisease(diseaseId),
+        unauthorizedFallback: true,
+      );
+      if (spResp is Map && spResp['data'] is Map && spResp['data']['items'] is List) {
+        selectedSprays =
+            (spResp['data']['items'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {}
+
+    try {
+      final orgResp = await getIt<NetworkService>().getRequest(
+        EndPoint.organicTreatmentByDisease(diseaseId),
+        unauthorizedFallback: true,
+      );
+      if (orgResp is Map && orgResp['data'] is Map && orgResp['data']['items'] is List) {
+        selectedOrganicTreatments =
+            (orgResp['data']['items'] as List).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      }
+    } catch (_) {}
+
+    update();
   }
 
   void selectDisease(DiseaseModel disease) {
     selectedDisease = disease;
+    selectedTreatments = [];
+    selectedSprays = [];
+    selectedOrganicTreatments = [];
     update();
+    fetchDiseaseExtras(disease.id);
   }
 }

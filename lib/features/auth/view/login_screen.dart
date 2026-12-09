@@ -278,6 +278,21 @@ class LoginScreen extends StatelessWidget {
 
                         const SizedBox(height: 16),
 
+                        if (!isSignUp)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => _showForgotPasswordDialog(context, controller),
+                              child: Text(
+                                "पासवर्ड विसरलात? (Forgot Password?)",
+                                style: AppTextStyle.caption.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+
                         // Switch Mode Button
                         TextButton(
                           onPressed: () => controller.toggleAuthMode(),
@@ -308,6 +323,108 @@ class LoginScreen extends StatelessWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+
+  void _showForgotPasswordDialog(BuildContext context, AuthController controller) {
+    final idCtrl = TextEditingController(text: controller.mobileNumber);
+    final tokenCtrl = TextEditingController();
+    final newPwdCtrl = TextEditingController();
+    bool tokenRequested = false;
+    String? devResetHint;
+    String? dialogError;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text("पासवर्ड रीसेट (Reset Password)"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: idCtrl,
+                  decoration: const InputDecoration(
+                    labelText: "मोबाईल नंबर किंवा ईमेल",
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (devResetHint != null) ...[
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    devResetHint!,
+                    style: const TextStyle(fontSize: 12, color: Colors.green),
+                  ),
+                ],
+                if (tokenRequested) ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: tokenCtrl,
+                    decoration: const InputDecoration(
+                      labelText: "Reset Token",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: newPwdCtrl,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: "नवीन पासवर्ड (उदा. Rohan@2006)",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+                if (dialogError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(dialogError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("बंद करा")),
+            ElevatedButton(
+              onPressed: () async {
+                if (!tokenRequested) {
+                  final res = await controller.forgotPassword(idCtrl.text);
+                  if (res != null && res['success'] == true) {
+                    final tok = res['data'] is Map ? res['data']['reset_token']?.toString() : null;
+                    setState(() {
+                      tokenRequested = true;
+                      dialogError = null;
+                      if (tok != null && tok.isNotEmpty) {
+                        tokenCtrl.text = tok;
+                        devResetHint = "Token प्राप्त झाले आहे.";
+                      } else {
+                        devResetHint = res['message']?.toString();
+                      }
+                    });
+                  } else {
+                    setState(() => dialogError = controller.errorMessage ?? "विनंती अयशस्वी");
+                  }
+                } else {
+                  final ok = await controller.resetPassword(
+                    resetToken: tokenCtrl.text,
+                    newPassword: newPwdCtrl.text,
+                  );
+                  if (!ctx.mounted) return;
+                  if (ok) {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text("पासवर्ड बदलला! कृपया नवीन पासवर्डने लॉगिन करा.")),
+                    );
+                  } else {
+                    setState(() => dialogError = controller.errorMessage ?? "पासवर्ड रीसेट अयशस्वी");
+                  }
+                }
+              },
+              child: Text(tokenRequested ? "पासवर्ड बदला" : "Token मिळवा"),
+            ),
+          ],
         ),
       ),
     );

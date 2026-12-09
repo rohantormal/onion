@@ -141,10 +141,21 @@ class AuthController extends GetxController {
         unauthorizedFallback: true,
       );
       if (resp is Map<String, dynamic> && resp['success'] == true) {
-        await _handleAuthSuccess(resp);
-        isLoading = false;
-        update();
-        return true;
+        // Register returns UserPublic; automatically exchange credentials for JWT tokens
+        final loginResp = await _network.postRequest(
+          EndPoint.login,
+          body: {
+            'identifier': _normalizeIdentifier(cleanMobile),
+            'password': cleanPassword,
+          },
+          unauthorizedFallback: true,
+        );
+        if (loginResp is Map<String, dynamic> && loginResp['success'] == true) {
+          await _handleAuthSuccess(loginResp);
+          isLoading = false;
+          update();
+          return true;
+        }
       }
       errorMessage = resp is Map ? (resp['message']?.toString() ?? 'Login failed') : 'Login failed';
     } catch (e) {
@@ -207,10 +218,21 @@ class AuthController extends GetxController {
       );
 
       if (resp is Map<String, dynamic> && resp['success'] == true) {
-        await _handleAuthSuccess(resp);
-        isLoading = false;
-        update();
-        return true;
+        // Register returns UserPublic; automatically exchange credentials for JWT tokens
+        final loginResp = await _network.postRequest(
+          EndPoint.login,
+          body: {
+            'identifier': _normalizeIdentifier(cleanMobile),
+            'password': cleanPassword,
+          },
+          unauthorizedFallback: true,
+        );
+        if (loginResp is Map<String, dynamic> && loginResp['success'] == true) {
+          await _handleAuthSuccess(loginResp);
+          isLoading = false;
+          update();
+          return true;
+        }
       }
       errorMessage =
           resp is Map ? (resp['message']?.toString() ?? 'Registration failed') : 'Registration failed';
@@ -227,4 +249,70 @@ class AuthController extends GetxController {
   }
 
   Future<bool> login() async => await submit();
+
+  // ==========================================
+  // 3. FORGOT / RESET / CHANGE PASSWORD
+  // ==========================================
+  Future<Map<String, dynamic>?> forgotPassword(String identifier) async {
+    final cleanId = _normalizeIdentifier(identifier);
+    if (cleanId.isEmpty) {
+      errorMessage = "कृपया मोबाईल नंबर किंवा ईमेल टाका";
+      update();
+      return null;
+    }
+    try {
+      final resp = await _network.postRequest(
+        EndPoint.forgotPassword,
+        body: {'identifier': cleanId},
+        unauthorizedFallback: true,
+      );
+      if (resp is Map<String, dynamic>) return resp;
+    } catch (e) {
+      errorMessage = NetworkService.extractErrorMessage(e);
+      update();
+    }
+    return null;
+  }
+
+  Future<bool> resetPassword({
+    required String resetToken,
+    required String newPassword,
+  }) async {
+    try {
+      final resp = await _network.postRequest(
+        EndPoint.resetPassword,
+        body: {
+          'reset_token': resetToken.trim(),
+          'new_password': newPassword,
+        },
+        unauthorizedFallback: true,
+      );
+      return resp is Map && resp['success'] == true;
+    } catch (e) {
+      errorMessage = NetworkService.extractErrorMessage(e);
+      update();
+      return false;
+    }
+  }
+
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final resp = await _network.postRequest(
+        EndPoint.changePassword,
+        body: {
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        },
+      );
+      if (resp is Map && resp['success'] == true) {
+        return null;
+      }
+      return resp is Map ? (resp['message']?.toString() ?? 'Password update failed') : 'Failed';
+    } catch (e) {
+      return NetworkService.extractErrorMessage(e);
+    }
+  }
 }

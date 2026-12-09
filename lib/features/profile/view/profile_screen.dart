@@ -14,6 +14,7 @@ import '../../../utils/responsive/responsive_helper.dart';
 import '../../../utils/services/app_state_service.dart';
 import '../../../utils/themes/app_text_style.dart';
 import '../../../utils/widgets/onion_bottom_nav_bar.dart';
+import '../../auth/controller/auth_controller.dart';
 import '../controller/profile_controller.dart';
 import '../widget/profile_menu_tile_widget.dart';
 
@@ -266,20 +267,52 @@ class ProfileScreen extends StatelessWidget {
                               : lang == AppStrings.langHi
                                   ? "प्याज खेत रिकॉर्ड और मिट्टी डेटा"
                                   : "Manage onion plot records & soil data",
-                          onTap: () => context.go(AppRoutes.healthyCropTips),
+                          onTap: () => context.go(AppRoutes.myFarmDetails),
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        ProfileMenuTileWidget(
+                          icon: Icons.analytics_outlined,
+                          title: lang == AppStrings.langMr
+                              ? "अहवाल व विश्लेषण (Analytics)"
+                              : lang == AppStrings.langHi
+                                  ? "रिपोर्ट और विश्लेषण"
+                                  : "Reports & Analytics",
+                          subtitle: lang == AppStrings.langMr
+                              ? "स्कॅन आकडेवारी आणि PDF अहवाल डाउनलोड"
+                              : lang == AppStrings.langHi
+                                  ? "स्कैन आंकड़े और PDF रिपोर्ट डाउनलोड"
+                                  : "Scan statistics, disease stats & PDF reports",
+                          onTap: () => context.go(AppRoutes.reportsAnalytics),
                         ),
 
                         const SizedBox(height: 10),
 
                         ProfileMenuTileWidget(
                           icon: Icons.notifications_none_rounded,
-                          title: lang == AppStrings.langMr ? "सूचना (नोटिफिकेशन्स)" : lang == AppStrings.langHi ? "अधिसूचना सेटिंग्स" : "Notification Settings",
+                          title: lang == AppStrings.langMr ? "सूचना (नोटिफिकेशन्स)" : lang == AppStrings.langHi ? "अधिसूचना सेटिंग्स" : "Notifications & Reminders",
                           subtitle: lang == AppStrings.langMr
                               ? "हवामान इशारा, बाजारभाव, फवारणी वेळ"
                               : lang == AppStrings.langHi
                                   ? "मौसम चेतावनी, मंडी भाव, छिड़काव समय"
-                                  : "Weather alerts, mandi rates, spray timing",
-                          onTap: () => context.go(AppRoutes.fertilizerGuide),
+                                  : "Alerts, reminders & notification preferences",
+                          onTap: () => context.go(AppRoutes.notifications),
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        ProfileMenuTileWidget(
+                          icon: Icons.password_rounded,
+                          title: lang == AppStrings.langMr
+                              ? "पासवर्ड बदला (Change Password)"
+                              : lang == AppStrings.langHi
+                                  ? "पासवर्ड बदलें"
+                                  : "Change Password",
+                          subtitle: lang == AppStrings.langMr
+                              ? "खात्याचा पासवर्ड सुरक्षितपणे अद्ययावत करा"
+                              : "Update your account password",
+                          onTap: () => _showChangePasswordDialog(context),
                         ),
 
                         const SizedBox(height: 10),
@@ -1121,6 +1154,65 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _showChangePasswordDialog(BuildContext context) {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    String? errMsg;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text("पासवर्ड बदला (Change Password)"),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: currentCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: "सध्याचा पासवर्ड (Current)"),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: newCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: "नवीन पासवर्ड (New)"),
+              ),
+              if (errMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(errMsg!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Cancel")),
+            ElevatedButton(
+              onPressed: () async {
+                final auth = Get.isRegistered<AuthController>()
+                    ? Get.find<AuthController>()
+                    : Get.put(AuthController());
+                final err = await auth.changePassword(
+                  currentPassword: currentCtrl.text,
+                  newPassword: newCtrl.text,
+                );
+                if (!ctx.mounted) return;
+                if (err == null) {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Password changed successfully!")),
+                  );
+                } else {
+                  setState(() => errMsg = err);
+                }
+              },
+              child: const Text("Update"),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

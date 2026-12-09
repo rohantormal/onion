@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../utils/constants/app_colors.dart';
@@ -9,13 +10,20 @@ import '../../../utils/navigation/app_routes.dart';
 import '../../../utils/responsive/responsive_helper.dart';
 import '../../../utils/services/app_state_service.dart';
 import '../../../utils/themes/app_text_style.dart';
+import '../controller/advisory_controller.dart';
 
 class HealthyCropTipsScreen extends StatelessWidget {
   const HealthyCropTipsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final advisoryCtrl = Get.isRegistered<AdvisoryController>()
+        ? Get.find<AdvisoryController>()
+        : Get.put(AdvisoryController());
     final lang = AppStateService.to().currentLanguage;
+    if (advisoryCtrl.cropTipsLang != lang) {
+      advisoryCtrl.fetchCropTips(lang);
+    }
     final screenTitle = lang == AppStrings.langMr
         ? "निरोगी पिकासाठी टिप्स"
         : lang == AppStrings.langHi
@@ -243,14 +251,18 @@ class HealthyCropTipsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
 
-                    ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: tips.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final tip = tips[index];
-                        return Container(
+                    GetBuilder<AdvisoryController>(
+                      builder: (ctrl) {
+                        final activeTips =
+                            ctrl.liveCropTips.isNotEmpty ? ctrl.liveCropTips : tips;
+                        return ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: activeTips.length,
+                          separatorBuilder: (context, index) => const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final tip = activeTips[index];
+                            return Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
@@ -308,6 +320,8 @@ class HealthyCropTipsScreen extends StatelessWidget {
                             ],
                           ),
                         );
+                      },
+                    );
                       },
                     ),
 
